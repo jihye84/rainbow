@@ -91,7 +91,7 @@
 <div id="bar">
   <div class="seg" id="segGlass"><button data-g="flat">나란한 유리판</button><button data-g="bevel" class="on">비스듬한 가장자리</button></div>
   <div class="sl" id="slBevel"><label for="bev">가장자리 기울기</label><input id="bev" type="range" min="2" max="14" step="0.5" value="8"><b id="bevV">8°</b></div>
-  <div class="sl"><label for="sun">해 높이</label><input id="sun" type="range" min="10" max="70" step="0.1" value="27"><b id="sunV">27°</b></div>
+  <div class="sl"><label for="sun">해 높이</label><input id="sun" type="range" min="10" max="75" step="0.1" value="27"><b id="sunV">27°</b></div>
   <button class="tg on" id="tgShadow">비계 그림자</button>
 </div>
 
@@ -101,7 +101,7 @@
     <li>유리 앞면에 비친 빛은<br>흰빛 그대로 튕겨 나와요.</li>
     <li>유리 속으로 들어간 빛은 꺾이고,<br>뒷면에 반사된 뒤 나오며 한 번 더 꺾여요.<br>보라가 빨강보다 조금 더 꺾여 색이 갈라져요.</li>
     <li>앞뒤 면이 나란하면 나올 때 다시 모여 흰빛이 되고,<br>가장자리처럼 비스듬하면 갈라진 채 나와요.</li>
-    <li class="more">길을 건너 20m 가까이 날아가는 동안 벌어져,<br>인도에 한 뼘 넘는 무지개 띠가 돼요.</li>
+    <li class="more">길을 건너 20m 가까이 날아가는 동안 벌어져,<br>인도에 한 뼘 넘는 무지개 띠가 돼요.<br>유리 가장자리가 옆으로 길게 이어져 있어서<br>띠도 인도를 따라 길게 생겨요.</li>
     <li class="more">덮개 아래 그늘이라 색이 진해 보이고,<br>비계 기둥 그림자가 줄무늬를 만들어요.</li>
   </ol>
   <p class="note">영상 속 건물이 어떤 유리였는지는 알 수 없어서,<br>흔한 '비스듬하게 깎은 유리 가장자리(베벨)'로 재현했어요.</p>
@@ -146,7 +146,7 @@ function trace(e, a, l, exag){
   return { rf, t, r, out };
 }
 const S = { glass: 'bevel', bev: 8, sun: 27, shadow: true };
-const WIN_H = 9, ROOF = 3.2, CURB = 16, WALL = 20.2;   // 창 높이, 비계 지붕, 인도 시작·끝 (m)
+let WIN_H = 9; const ROOF = 3.2, CURB = 16, WALL = 20.2;   // 창 높이, 비계 지붕, 인도 시작·끝 (m)
 const alpha = () => S.glass === 'flat' ? 0 : S.bev*DEG;
 function land(dir, h){                                 // 높이 h에서 dir로 나간 빛이 닿는 곳
   if (!dir || dir[0] <= 0 || dir[1] >= -1e-4) return { kind: 'sky' };
@@ -195,7 +195,7 @@ const SIDE_EXAG = 12;
 function drawSide(){
   const r = Lo.side, e = S.sun*DEG, a = alpha();
   ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
-  const x0 = -4, x1 = 22.5, y1 = 16, pad = 18;
+  const BT = Math.max(15.5, WIN_H + 4), x0 = -4, x1 = 22.5, y1 = BT + 0.5, pad = 18;
   const sc = Math.min((r.w - 2*pad)/(x1 - x0), (r.h - 2*pad - 10)/y1);
   const ox = r.x + pad + ((r.w - 2*pad) - sc*(x1 - x0))/2 - x0*sc, oy = r.y + r.h - pad;
   const P = (x, y) => [ox + x*sc, oy - y*sc];
@@ -204,18 +204,19 @@ function drawSide(){
   ctx.fillStyle = sky; ctx.fillRect(r.x, r.y, r.w, r.h);
   ctx.fillStyle = '#3a3b40'; ctx.fillRect(r.x, oy, r.w, r.h);
   // 건물
-  let [bx, by] = P(x0 - 2, 15.5); const [bx2] = P(0, 0);
+  let [bx, by] = P(x0 - 2, BT); const [bx2] = P(0, 0);
   ctx.fillStyle = '#8f4b38'; ctx.fillRect(bx, by, bx2 - bx, oy - by);
   ctx.strokeStyle = 'rgba(60,25,15,.35)'; ctx.lineWidth = 1;
-  for (let y = 0.5; y < 15.5; y += 0.5){ const [, yy] = P(0, y); ctx.beginPath(); ctx.moveTo(bx, yy); ctx.lineTo(bx2, yy); ctx.stroke(); }
-  for (const wy of [2.2, 5.6, 9, 12.4]){
+  for (let y = 0.5; y < BT; y += 0.5){ const [, yy] = P(0, y); ctx.beginPath(); ctx.moveTo(bx, yy); ctx.lineTo(bx2, yy); ctx.stroke(); }
+  const wys = []; for (let wy = WIN_H; wy > 1.5; wy -= 3.4) wys.push(wy); for (let wy = WIN_H + 3.4; wy < BT - 1; wy += 3.4) wys.push(wy);
+  for (const wy of wys){
     const [wx1, wy1] = P(-0.12, wy + 0.8), [wx2, wy2] = P(0, wy - 0.8);
     ctx.fillStyle = wy === WIN_H ? '#bfe3f5' : '#7fa6bd'; ctx.fillRect(wx1, wy1, Math.max(3, wx2 - wx1), wy2 - wy1);
   }
   // 길과 인도
   const [cx] = P(CURB, 0), [wx] = P(WALL, 0);
   ctx.fillStyle = '#9c9a94'; ctx.fillRect(cx, oy - 3, wx - cx, 6);
-  ctx.fillStyle = '#6a3d30'; { const [, t] = P(0, 15.5); const [w2] = P(x1 + 2, 0); ctx.fillRect(wx, t, w2 - wx, oy - t); }
+  ctx.fillStyle = '#6a3d30'; { const [, t] = P(0, Math.min(BT, 15.5)); const [w2] = P(x1 + 2, 0); ctx.fillRect(wx, t, w2 - wx, oy - t); }
   // 비계 (기둥·지붕·가새)
   ctx.strokeStyle = '#9aa0a6'; ctx.lineWidth = Math.max(2, sc*0.1);
   for (const px of [16.3, 19.9]){ const [a1, b1] = P(px, 0), [, b2] = P(px, ROOF); ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a1, b2); ctx.stroke(); }
@@ -318,60 +319,60 @@ function drawZoom(){
   label(tip, r.x + 10, r.y + r.h - 10, '#ffe3a6');
 }
 
-// 3. 인도를 위에서 본 모습 (실제 크기)
-function drawPlan(){
-  const r = Lo.plan; panel(r, '인도를 위에서 본 모습 (실제 크기)');
-  const iy = r.y + 44, ih = r.h - 66, ix = r.x + 10, iw = r.w - 20;
-  const along = 4;                                       // 길 방향 6m
-  const sx = iw/along, sy = ih/(WALL - CURB);
-  const s = Math.min(sx, sy), ox = ix + (iw - along*s)/2, oy = iy + (ih - (WALL - CURB)*s)/2;
-  const Px = u => ox + (u + along/2)*s, Py = x => oy + (x - CURB)*s;
-  ctx.save(); ctx.beginPath(); ctx.rect(Px(-along/2), Py(CURB), along*s, (WALL - CURB)*s); ctx.clip();
-  // 덮개 그늘 아래 보도블록
-  ctx.fillStyle = '#5b5a57'; ctx.fillRect(Px(-along/2), Py(CURB), along*s, (WALL - CURB)*s);
-  ctx.strokeStyle = 'rgba(30,30,30,.35)'; ctx.lineWidth = 1;
-  for (let u = -3; u <= 3; u += 1.2){ ctx.beginPath(); ctx.moveTo(Px(u), Py(CURB)); ctx.lineTo(Px(u), Py(WALL)); ctx.stroke(); }
-  for (let x = CURB; x <= WALL; x += 1.2){ ctx.beginPath(); ctx.moveTo(Px(-3), Py(x)); ctx.lineTo(Px(3), Py(x)); ctx.stroke(); }
-  // 무지개 띠: 창마다 비스듬한 가장자리 한 줄씩, 폭 4cm 빛줄기가 색마다 다른 곳에 닿음
-  const e = S.sun*DEG, a = alpha(), beam = 0.012;
+// 3. 인도에 서서 본 모습 (원근, 실제 크기)
+function drawWalk(){
+  const r = Lo.plan; panel(r, '인도에 서서 본 모습 (실제 크기)');
+  const vx = r.x + 6, vy = r.y + 28, vw = r.w - 12, vh = r.h - 34;
+  ctx.save(); ctx.beginPath(); ctx.rect(vx, vy, vw, vh); ctx.clip();
+  const XC = 17.0, EYE = 1.6, pit = 14*DEG, cp = Math.cos(pit), sp = Math.sin(pit);
+  const f = Math.min(vw*0.62, vh*1.05), cx = vx + vw*0.5, cy = vy + vh*0.36;
+  const Q = (X, Y, U) => { const dy = Y - EYE, d = U*cp - dy*sp, v = dy*cp + U*sp; return [cx + f*(X - XC)/d, cy - f*v/d]; };
+  const poly = (pts, fill) => { ctx.beginPath(); pts.forEach((q, i) => { const p = Q(...q); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+  const FAR = 70;
+  ctx.fillStyle = '#2a2826'; ctx.fillRect(vx, vy, vw, vh);
+  // 햇빛 드는 찻길(왼쪽), 그늘진 인도, 건물 벽(오른쪽), 비계 지붕(위)
+  poly([[CURB - 14, 0, 0.6], [CURB, 0, 0.6], [CURB, 0, FAR], [CURB - 14, 0, FAR]], '#8d8a83');
+  poly([[CURB, 0, 0.6], [WALL, 0, 0.6], [WALL, 0, FAR], [CURB, 0, FAR]], '#4d4b48');
+  ctx.strokeStyle = 'rgba(20,20,20,.35)'; ctx.lineWidth = 1;
+  for (let u = 1.2; u < FAR; u += 1.2){ const a1 = Q(CURB, 0, u), a2 = Q(WALL, 0, u); ctx.beginPath(); ctx.moveTo(...a1); ctx.lineTo(...a2); ctx.stroke(); }
+  poly([[WALL, 0, 1.2], [WALL, ROOF, 1.2], [WALL, ROOF, FAR], [WALL, 0, FAR]], '#5a3328');
+  poly([[CURB - 0.4, ROOF, 1.2], [WALL, ROOF, 1.2], [WALL, ROOF, FAR], [CURB - 0.4, ROOF, FAR]], '#1d1e21');
+  // 무지개 띠: 유리 가장자리가 길 방향으로 길게 이어져 띠도 길게. 창틀(멀리언) 자리는 끊김
+  const e = S.sun*DEG, a = alpha(), beam = 0.012, PANE = 1.8, MUL = 0.15;
+  const lit = [];
+  for (let u = 0.8; u < FAR; u += PANE + MUL) lit.push([u, u + PANE]);
+  const cut = (segs, c0, c1) => segs.flatMap(([p, q]) => (c1 <= p || c0 >= q) ? [[p, q]] : [[p, c0], [c1, q]].filter(([m, n]) => n - m > 0.01));
+  let segs = lit;
+  const poles = []; for (let u = 1.2; u < FAR; u += 2.4) poles.push(u);
+  if (S.shadow) for (const u of poles) segs = cut(segs, u - 0.04, u + 0.04);
   ctx.globalCompositeOperation = 'lighter';
-  for (const u0 of [-1.4, 0, 1.4]){
-    // 앞면 반사(흰빛, 큰 유리판 전체) — 가장자리 옆 유리판에서 오는 넓은 흰 반사
-    const fr = land(trace(e, a, 550).rf, WIN_H);
-    if (S.glass === 'flat'){
-      if (fr.kind === 'walk'){ ctx.fillStyle = 'rgba(255,250,235,.55)'; ctx.fillRect(Px(u0 - 0.6), Py(fr.x - 0.35), 1.2*s, 0.7*s); }
-      continue;
-    }
+  if (S.glass === 'flat'){
+    const fr = land(trace(e, a, 550).out, WIN_H);
+    if (fr.kind === 'walk') for (const [u0, u1] of segs) poly([[fr.x - 0.3, 0, u0], [fr.x + 0.3, 0, u0], [fr.x + 0.3, 0, u1], [fr.x - 0.3, 0, u1]], 'rgba(255,250,235,.35)');
+  } else {
     for (const l of LAMS){
       const t = trace(e, a, l); if (!t.out) continue;
       const L = land(t.out, WIN_H); if (L.kind !== 'walk') continue;
-      const c = hue(l);
-      ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},.8)`;
-      ctx.fillRect(Px(u0 - 0.45), Py(L.x - beam/2), 0.9*s, Math.max(1.5, beam*s));
+      const c = hue(l), col = `rgba(${c[0]},${c[1]},${c[2]},.75)`;
+      for (const [u0, u1] of segs) poly([[L.x - beam/2, 0, u0], [L.x + beam/2, 0, u0], [L.x + beam/2, 0, u1], [L.x - beam/2, 0, u1]], col);
     }
   }
   ctx.globalCompositeOperation = 'source-over';
-  // 비계 그림자 (기둥은 길 방향으로 1.2m마다, 가새는 비스듬히)
-  if (S.shadow){
-    ctx.fillStyle = 'rgba(10,10,10,.55)';
-    for (let u = -2.7; u <= 3; u += 1.2) ctx.fillRect(Px(u) - 0.05*s, Py(CURB), 0.1*s, (WALL - CURB)*s);
-    ctx.strokeStyle = 'rgba(10,10,10,.5)'; ctx.lineWidth = Math.max(2, 0.06*s);
-    ctx.beginPath(); ctx.moveTo(Px(-3), Py(CURB + 0.3)); ctx.lineTo(Px(3), Py(WALL - 0.4)); ctx.stroke();
+  // 비계 기둥
+  ctx.strokeStyle = '#a7adb3';
+  for (const u of poles.slice().reverse()) for (const X of [16.3, 19.9]){
+    if (u < 1.5) continue; const a1 = Q(X, 0, u), a2 = Q(X, ROOF, u); ctx.lineWidth = Math.max(1, f*0.05/(u*cp)); ctx.beginPath(); ctx.moveTo(...a1); ctx.lineTo(...a2); ctx.stroke();
   }
   ctx.restore();
-  ctx.font = font(0.85); ctx.fillStyle = 'rgba(242,234,217,.7)';
-  ctx.fillText('↑ 찻길 쪽', Px(-along/2), Py(CURB) - 4);
-  ctx.textAlign = 'right'; ctx.fillText('건물 쪽 ↓', Px(along/2), Py(WALL) + 14); ctx.textAlign = 'left';
-  // 1m 눈금
-  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(Px(-along/2), Py(WALL) + 8); ctx.lineTo(Px(-along/2) + s, Py(WALL) + 8); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText('1m', Px(-along/2) + s + 5, Py(WALL) + 12);
+  const sp2 = spread();
+  const msg = sp2.where === 'walk' ? (S.glass === 'flat' ? '흰빛 띠만 생겨요' : (r.w > 330 ? `띠 폭 ${Math.round(sp2.width*100)}cm · 유리 가장자리 길이만큼 길게` : `띠 폭 ${Math.round(sp2.width*100)}cm`)) : '지금은 인도에 빛이 안 닿아요';
+  label(msg, r.x + 10, r.y + r.h - 10, '#ffe3a6');
 }
 
 function render(){
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#07080c'; ctx.fillRect(0, 0, W, H);
-  drawSide(); drawZoom(); drawPlan();
+  drawSide(); drawZoom(); drawWalk();
 }
 function loop(){ if (dirty){ dirty = false; render(); } requestAnimationFrame(loop); }
 
@@ -389,11 +390,17 @@ const info = $('info'), btnInfo = $('btnInfo');
 btnInfo.addEventListener('click', e => { e.stopPropagation(); info.classList.toggle('open'); btnInfo.classList.toggle('on', info.classList.contains('open')); });
 cv.addEventListener('pointerdown', () => { info.classList.remove('open'); btnInfo.classList.remove('on'); });
 // 처음 해 높이: 무지개가 인도 한가운데(18m)에 떨어지도록 맞춤
-(function fitSun(){
-  let best = 27, bd = 1e9;
-  for (let s = 10; s <= 70; s += 0.1){ S.sun = s; const sp = spread(); if (sp.where === 'walk' && Math.abs(sp.x - 18.2) < bd){ bd = Math.abs(sp.x - 18.2); best = s; } }
-  S.sun = Math.round(best*10)/10; $('sun').value = S.sun; $('sunV').textContent = S.sun.toFixed(0) + '°';
-})();
+function fitSun(){
+  const tryFit = () => { let best = null, bd = 0.6; for (let s = 10; s <= 75; s += 0.1){ S.sun = s; const sp = spread(); if (sp.where === 'walk' && Math.abs(sp.x - 18.2) < bd){ bd = Math.abs(sp.x - 18.2); best = s; } } return best; };
+  const keep = S.sun; let best = tryFit();
+  if (best === null && S.glass === 'bevel'){        // 높은 유리는 가장자리가 더 기울어야 길 건너 인도에 닿아요
+    for (let b = S.bev + 0.5; b <= 14 && best === null; b += 0.5){ S.bev = b; best = tryFit(); }
+    $('bev').value = S.bev; $('bevV').textContent = S.bev + '°';
+  }
+  S.sun = best === null ? keep : Math.round(best*10)/10; $('sun').value = S.sun; $('sunV').textContent = S.sun.toFixed(0) + '°'; dirty = true;
+}
+fitSun();
+
 addEventListener('resize', layout);
 if (window.visualViewport) visualViewport.addEventListener('resize', layout);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
